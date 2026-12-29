@@ -126,10 +126,10 @@ class PdfLaporan
     // ---------- Komponen laporan ----------
     public function judul($s, $sub = '')
     {
-        $this->teks(self::MARGIN, $this->y, $s, 18, true, '#1e3f20');
+        $this->teks(self::MARGIN, $this->y, $s, 18, true, '#000000');
         $this->y += 24;
-        if ($sub !== '') { $this->teks(self::MARGIN, $this->y, $sub, 10, false, '#556b54'); $this->y += 16; }
-        $this->garis(self::MARGIN, $this->y, self::LEBAR - self::MARGIN, $this->y, '#4caf50', 1.5);
+        if ($sub !== '') { $this->teks(self::MARGIN, $this->y, $sub, 10, false, '#555555'); $this->y += 16; }
+        $this->garis(self::MARGIN, $this->y, self::LEBAR - self::MARGIN, $this->y, '#000000', 1.5);
         $this->y += 12;
     }
     public function info($baris)
@@ -145,7 +145,7 @@ class PdfLaporan
     {
         $this->ruang(60);
         $this->y += 8;
-        $this->teks(self::MARGIN, $this->y, $s, 12, true, '#1e3f20');
+        $this->teks(self::MARGIN, $this->y, $s, 12, true, '#000000');
         $this->y += 18;
     }
     public function paragraf($s)
@@ -164,10 +164,10 @@ class PdfLaporan
         $lebarTotal = array_sum(array_column($kolom, 1));
 
         $kepala = function () use ($kolom, $x0, $lebarTotal, $tinggiBaris) {
-            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, '#e8f5e9', '#c8e6c9');
+            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, '#e6e6e6', '#bbbbbb');
             $x = $x0;
             foreach ($kolom as $k) {
-                $this->teks($x + 5, $this->y + 4, $this->muat($k[0], $k[1] - 10, 9, true), 9, true, '#1e3f20',
+                $this->teks($x + 5, $this->y + 4, $this->muat($k[0], $k[1] - 10, 9, true), 9, true, '#000000',
                     $k[2] ?? 'kiri', $k[1] - 10);
                 $x += $k[1];
             }
@@ -178,7 +178,7 @@ class PdfLaporan
         $kepala();
 
         if (!$baris) {
-            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, null, '#e0e6e1');
+            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, null, '#dddddd');
             $this->teks($x0 + 5, $this->y + 4, $pesanKosong, 9, false, '#888888');
             $this->y += $tinggiBaris;
         }
@@ -186,7 +186,7 @@ class PdfLaporan
         $no = 0;
         foreach ($baris as $b) {
             if ($this->y + $tinggiBaris > self::TINGGI - self::MARGIN - 20) { $this->halamanBaru(); $kepala(); }
-            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, $no++ % 2 ? '#f8faf8' : null, '#e0e6e1');
+            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, $no++ % 2 ? '#f7f7f7' : null, '#dddddd');
             $x = $x0;
             foreach ($kolom as $i => $k) {
                 $this->teks($x + 5, $this->y + 4, $this->muat($b[$i] ?? '', $k[1] - 10, 9), 9, false, '#222222',
@@ -198,10 +198,10 @@ class PdfLaporan
 
         if ($total) {
             $this->ruang($tinggiBaris);
-            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, '#f1f8e9', '#c8e6c9');
+            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, '#efefef', '#bbbbbb');
             $x = $x0;
             foreach ($kolom as $i => $k) {
-                $this->teks($x + 5, $this->y + 4, $this->muat($total[$i] ?? '', $k[1] - 10, 9, true), 9, true, '#1e3f20',
+                $this->teks($x + 5, $this->y + 4, $this->muat($total[$i] ?? '', $k[1] - 10, 9, true), 9, true, '#000000',
                     $k[2] ?? 'kiri', $k[1] - 10);
                 $x += $k[1];
             }
