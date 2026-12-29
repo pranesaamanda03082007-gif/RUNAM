@@ -1,35 +1,33 @@
 <?php
-// Pembuat PDF sederhana buatan sendiri (tanpa library pihak ketiga).
-// Memakai font bawaan PDF (Helvetica) sehingga tidak perlu file font apa pun.
-// Dipakai oleh laporan di rekap.php (tombol "Unduh PDF").
+// Pembuat PDF untuk laporan di rekap.php
 
 class PdfLaporan
 {
-    const LEBAR = 595.28;   // A4 portrait (satuan pt)
+    const LEBAR = 595.28;   // A4 portrait (pt)
     const TINGGI = 841.89;
     const MARGIN = 40;
 
-    // Lebar huruf Helvetica (per 1000 satuan) untuk karakter ASCII 32..126
+    // Lebar huruf Times (per 1000 satuan), karakter ASCII 32..126
     private static $lebarReg = [
-        278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
-        556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,
-        1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,
-        667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,
-        333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,
-        556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,
+        250,333,408,500,500,833,778,180,333,333,500,564,250,333,250,278,
+        500,500,500,500,500,500,500,500,500,500,278,278,564,564,564,444,
+        921,722,667,667,722,611,556,722,722,333,389,722,611,889,722,722,
+        556,722,667,556,611,722,722,944,722,722,611,333,278,333,469,500,
+        333,444,500,444,500,444,333,500,500,278,278,500,278,778,500,500,
+        500,500,333,389,278,500,500,722,500,500,444,480,200,480,541,
     ];
     private static $lebarBold = [
-        278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
-        556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,
-        975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,
-        667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,
-        333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,
-        611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,
+        250,333,555,500,500,1000,833,278,333,333,500,570,250,333,250,278,
+        500,500,500,500,500,500,500,500,500,500,333,333,570,570,570,500,
+        930,722,667,722,722,667,611,778,778,389,500,778,667,944,722,778,
+        611,778,722,556,667,722,722,1000,722,722,667,333,278,333,581,500,
+        333,500,556,444,556,444,333,500,556,278,333,556,278,833,556,500,
+        556,556,444,389,333,556,500,722,500,500,444,394,220,394,520,
     ];
 
-    private $halaman = [];   // isi (content stream) tiap halaman
-    private $arus = '';      // content stream halaman yang sedang dibuat
-    public  $y = 0;          // posisi tulis (dari atas halaman)
+    private $halaman = [];
+    private $arus = '';
+    public  $y = 0;
     private $judulFooter;
 
     public function __construct($judulFooter = '')
@@ -60,11 +58,10 @@ class PdfLaporan
         $w = 0;
         for ($i = 0, $n = strlen($s); $i < $n; $i++) {
             $c = ord($s[$i]);
-            $w += ($c >= 32 && $c <= 126) ? $tabel[$c - 32] : 556;
+            $w += ($c >= 32 && $c <= 126) ? $tabel[$c - 32] : 500;
         }
         return $w * $ukuran / 1000;
     }
-    // Potong teks yang terlalu panjang supaya muat di kolom
     public function muat($s, $lebar, $ukuran, $tebal = false)
     {
         $s = trim(preg_replace('/\s+/', ' ', (string)$s));
@@ -75,38 +72,26 @@ class PdfLaporan
         return $s . '...';
     }
 
-    // ---------- Primitif gambar ----------
-    private function warna($hex, $isi)
+    // ---------- Gambar ----------
+    public function teks($x, $yAtas, $s, $ukuran = 12, $tebal = false, $warna = '#000000', $rata = 'kiri', $lebar = 0)
     {
-        $hex = ltrim($hex, '#');
-        $r = hexdec(substr($hex, 0, 2)) / 255;
-        $g = hexdec(substr($hex, 2, 2)) / 255;
-        $b = hexdec(substr($hex, 4, 2)) / 255;
-        return sprintf('%.3F %.3F %.3F %s ', $r, $g, $b, $isi ? 'rg' : 'RG');
-    }
-    public function teks($x, $yAtas, $s, $ukuran = 10, $tebal = false, $warna = '#222222', $rata = 'kiri', $lebar = 0)
-    {
-        $s = self::keWin($s);
         if ($rata !== 'kiri' && $lebar > 0) {
             $w = $this->lebarTeks($s, $ukuran, $tebal);
             $x += ($rata === 'kanan') ? ($lebar - $w) : (($lebar - $w) / 2);
         }
+        $s = self::keWin($s);
         $yPdf = self::TINGGI - $yAtas - $ukuran * 0.8;
-        $this->arus .= $this->warna($warna, true)
+        $this->arus .= '0 0 0 rg '
             . sprintf("BT /%s %.2F Tf %.2F %.2F Td (%s) Tj ET\n", $tebal ? 'F2' : 'F1', $ukuran, $x, $yPdf, self::esc($s));
     }
-    public function kotak($x, $yAtas, $w, $h, $isi = null, $garis = null)
+    public function kotak($x, $yAtas, $w, $h)
     {
         $yPdf = self::TINGGI - $yAtas - $h;
-        $op = '';
-        if ($isi)  $op .= $this->warna($isi, true);
-        if ($garis) $op .= $this->warna($garis, false) . '0.5 w ';
-        $this->arus .= $op . sprintf('%.2F %.2F %.2F %.2F re %s' . "\n", $x, $yPdf, $w, $h,
-            $isi && $garis ? 'B' : ($isi ? 'f' : 'S'));
+        $this->arus .= '0 0 0 RG ' . sprintf("0.75 w %.2F %.2F %.2F %.2F re S\n", $x, $yPdf, $w, $h);
     }
-    public function garis($x1, $y1, $x2, $y2, $warna = '#cccccc', $tebal = 0.5)
+    public function garis($x1, $y1, $x2, $y2, $warna = '#000000', $tebal = 0.75)
     {
-        $this->arus .= $this->warna($warna, false) . sprintf("%.2F w %.2F %.2F m %.2F %.2F l S\n",
+        $this->arus .= '0 0 0 RG ' . sprintf("%.2F w %.2F %.2F m %.2F %.2F l S\n",
             $tebal, $x1, self::TINGGI - $y1, $x2, self::TINGGI - $y2);
     }
 
@@ -117,7 +102,6 @@ class PdfLaporan
         $this->arus = '';
         $this->y = self::MARGIN;
     }
-    // Pastikan masih ada ruang setinggi $tinggi; kalau tidak, pindah halaman
     public function ruang($tinggi)
     {
         if ($this->y + $tinggi > self::TINGGI - self::MARGIN - 20) $this->halamanBaru();
@@ -126,88 +110,82 @@ class PdfLaporan
     // ---------- Komponen laporan ----------
     public function judul($s, $sub = '')
     {
-        $this->teks(self::MARGIN, $this->y, $s, 18, true, '#000000');
-        $this->y += 24;
-        if ($sub !== '') { $this->teks(self::MARGIN, $this->y, $sub, 10, false, '#555555'); $this->y += 16; }
-        $this->garis(self::MARGIN, $this->y, self::LEBAR - self::MARGIN, $this->y, '#000000', 1.5);
-        $this->y += 12;
+        $lebar = self::LEBAR - 2 * self::MARGIN;
+        $this->teks(self::MARGIN, $this->y, $s, 14, true, '#000000', 'tengah', $lebar);
+        $this->y += 20;
+        if ($sub !== '') {
+            $this->teks(self::MARGIN, $this->y, $sub, 12, false, '#000000', 'tengah', $lebar);
+            $this->y += 18;
+        }
+        $this->garis(self::MARGIN, $this->y, self::LEBAR - self::MARGIN, $this->y);
+        $this->y += 14;
     }
     public function info($baris)
     {
         foreach ($baris as $label => $nilai) {
-            $this->teks(self::MARGIN, $this->y, $label, 10, true, '#333333');
-            $this->teks(self::MARGIN + 95, $this->y, ': ' . $nilai, 10, false, '#333333');
-            $this->y += 14;
+            $this->teks(self::MARGIN, $this->y, $label, 12);
+            $this->teks(self::MARGIN + 110, $this->y, ': ' . $nilai, 12);
+            $this->y += 16;
         }
         $this->y += 6;
     }
     public function subjudul($s)
     {
-        $this->ruang(60);
+        // supaya judul tidak tertinggal sendirian di bawah halaman
+        $this->ruang(95);
         $this->y += 8;
-        $this->teks(self::MARGIN, $this->y, $s, 12, true, '#000000');
+        $this->teks(self::MARGIN, $this->y, $s, 12, true);
         $this->y += 18;
     }
     public function paragraf($s)
     {
         $this->ruang(20);
-        $this->teks(self::MARGIN, $this->y, $s, 9.5, false, '#777777');
-        $this->y += 16;
+        $this->teks(self::MARGIN, $this->y, $s, 12);
+        $this->y += 18;
     }
 
-    // $kolom = [[judul, lebar, 'kiri'|'kanan'|'tengah'], ...]; $baris = array of array nilai
-    // $total (opsional) = satu baris tebal di bawah tabel
+    // $kolom = [[judul, lebar, 'kiri'|'kanan'|'tengah'], ...]
     public function tabel(array $kolom, array $baris, $total = null, $pesanKosong = 'Tidak ada data.')
     {
-        $tinggiBaris = 18;
+        $tinggiBaris = 20;
         $x0 = self::MARGIN;
         $lebarTotal = array_sum(array_column($kolom, 1));
 
-        $kepala = function () use ($kolom, $x0, $lebarTotal, $tinggiBaris) {
-            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, '#e6e6e6', '#bbbbbb');
+        $isiBaris = function ($nilai, $tebal, $kepala = false) use ($kolom, $x0, $tinggiBaris) {
             $x = $x0;
-            foreach ($kolom as $k) {
-                $this->teks($x + 5, $this->y + 4, $this->muat($k[0], $k[1] - 10, 9, true), 9, true, '#000000',
-                    $k[2] ?? 'kiri', $k[1] - 10);
+            foreach ($kolom as $i => $k) {
+                $this->kotak($x, $this->y, $k[1], $tinggiBaris);
+                $rata = $kepala ? 'tengah' : ($k[2] ?? 'kiri');
+                $this->teks($x + 5, $this->y + 5, $this->muat($nilai[$i] ?? '', $k[1] - 10, 11, $tebal), 11, $tebal,
+                    '#000000', $rata, $k[1] - 10);
                 $x += $k[1];
             }
             $this->y += $tinggiBaris;
         };
+        $judulKolom = array_column($kolom, 0);
 
         $this->ruang($tinggiBaris * 3);
-        $kepala();
+        $isiBaris($judulKolom, true, true);
 
         if (!$baris) {
-            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, null, '#dddddd');
-            $this->teks($x0 + 5, $this->y + 4, $pesanKosong, 9, false, '#888888');
+            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris);
+            $this->teks($x0 + 5, $this->y + 5, $pesanKosong, 11);
             $this->y += $tinggiBaris;
         }
 
-        $no = 0;
         foreach ($baris as $b) {
-            if ($this->y + $tinggiBaris > self::TINGGI - self::MARGIN - 20) { $this->halamanBaru(); $kepala(); }
-            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, $no++ % 2 ? '#f7f7f7' : null, '#dddddd');
-            $x = $x0;
-            foreach ($kolom as $i => $k) {
-                $this->teks($x + 5, $this->y + 4, $this->muat($b[$i] ?? '', $k[1] - 10, 9), 9, false, '#222222',
-                    $k[2] ?? 'kiri', $k[1] - 10);
-                $x += $k[1];
+            if ($this->y + $tinggiBaris > self::TINGGI - self::MARGIN - 20) {
+                $this->halamanBaru();
+                $isiBaris($judulKolom, true, true);
             }
-            $this->y += $tinggiBaris;
+            $isiBaris($b, false);
         }
 
         if ($total) {
             $this->ruang($tinggiBaris);
-            $this->kotak($x0, $this->y, $lebarTotal, $tinggiBaris, '#efefef', '#bbbbbb');
-            $x = $x0;
-            foreach ($kolom as $i => $k) {
-                $this->teks($x + 5, $this->y + 4, $this->muat($total[$i] ?? '', $k[1] - 10, 9, true), 9, true, '#000000',
-                    $k[2] ?? 'kiri', $k[1] - 10);
-                $x += $k[1];
-            }
-            $this->y += $tinggiBaris;
+            $isiBaris($total, true);
         }
-        $this->y += 8;
+        $this->y += 10;
     }
 
     // ---------- Keluaran ----------
@@ -217,20 +195,17 @@ class PdfLaporan
         $this->arus = '';
         $n = count($this->halaman);
 
-        $obj = [];                      // nomor objek => isi
+        $obj = [];
         $obj[1] = '<< /Type /Catalog /Pages 2 0 R >>';
-        $obj[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-        $obj[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+        $obj[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>';
+        $obj[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>';
         $kids = [];
         foreach ($this->halaman as $i => $isi) {
-            $foot = '';
             $this->arus = '';
-            $this->garis(self::MARGIN, self::TINGGI - 32, self::LEBAR - self::MARGIN, self::TINGGI - 32, '#cccccc', 0.5);
-            $this->teks(self::MARGIN, self::TINGGI - 28, $this->judulFooter, 8, false, '#888888');
-            $this->teks(self::MARGIN, self::TINGGI - 28, 'Halaman ' . ($i + 1) . ' dari ' . $n, 8, false, '#888888',
+            $this->teks(self::MARGIN, self::TINGGI - 28, $this->judulFooter, 10);
+            $this->teks(self::MARGIN, self::TINGGI - 28, 'Halaman ' . ($i + 1) . ' dari ' . $n, 10, false, '#000000',
                 'kanan', self::LEBAR - 2 * self::MARGIN);
-            $foot = $this->arus;
-            $isi .= $foot;
+            $isi .= $this->arus;
 
             $nomorHal = 5 + $i * 2;
             $nomorIsi = $nomorHal + 1;
@@ -256,7 +231,6 @@ class PdfLaporan
         return $pdf;
     }
 
-    // Kirim ke browser sebagai file unduhan
     public function unduh($namaFile)
     {
         $data = $this->hasil();
