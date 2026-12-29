@@ -1,0 +1,30 @@
+RUANG TANAM (PHP + MySQL)  -  PRO-12 Aplikasi Pencatatan Tanaman dan Jadwal Perawatan
+
+CARA MENJALANKAN
+1. Pindahkan folder ini ke  C:\xampp\htdocs\ruang-tanam  (Laragon: C:\laragon\www\ruang-tanam).
+2. Nyalakan Apache dan MySQL.
+3. Buka http://localhost/phpmyadmin > tab Import > pilih database/ruang_tanam.sql > Import.
+   (File ini menghapus lalu membuat ulang tabel. Jangan diimpor ulang jika data sudah penting.)
+4. Buka http://localhost/ruang-tanam/ lalu login:
+      username : admin
+      password : admin123
+5. Jika MySQL punya password, ubah di koneksi.php.
+
+CATATAN
+- Laporan PDF: buka menu Rekap, atur filter, lalu klik "Unduh PDF". File langsung terunduh.
+  PDF dibuat oleh pdf.php (kode buatan sendiri, tanpa library tambahan, tanpa internet).
+- Sudah punya database berisi data? Jangan impor ruang_tanam.sql lagi (data terhapus).
+  Cukup jalankan database/master_data_tambahan.sql lewat tab SQL di phpMyAdmin untuk menambah data master.
+- Grafik di halaman Rekap memakai Chart.js dari CDN, jadi perlu internet saat dibuka.
+- Foto tanaman tersimpan di folder uploads/ (jangan dihapus).
+- Logo ada di assets/logo.svg (ganti dengan file logomu sendiri jika mau, nama file tetap).
+- Tambah user baru lewat phpMyAdmin, tabel users. Kolom password harus berisi hash, contoh:
+  <?php echo password_hash('passwordku', PASSWORD_DEFAULT);
+
+STRUKTUR DATABASE (sesuai rancangan PRO-12)
+  jenis_tanaman(id_jenis, nama_jenis, deskripsi)
+  tanaman(id_tanaman, id_jenis, nama_tanaman, tanggal_mulai, lokasi, kondisi, foto)
+  jenis_perawatan(id_perawatan, nama_perawatan, interval_hari, keterangan)
+  catatan_perawatan(id_catatan, id_tanaman, id_perawatan, tanggal, keterangan)
+  users(id_user, username, nama_lengkap, password)   -> untuk login
+  View: v_perawatan_terakhir, v_jadwal_perawatan

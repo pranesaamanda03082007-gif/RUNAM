@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Logo Ruang Tanam">
+  <rect width="64" height="64" rx="16" fill="#4caf50"/>
+  <path d="M32 41 V27" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M32 29 C32 18 23 13 14 14 C14 24 21 30 32 29 Z" fill="#ffffff"/>
+  <path d="M32 34 C32 23 41 18 50 19 C50 29 43 35 32 34 Z" fill="#c8e6c9"/>
+  <path d="M19 42 H45 L42 52.5 Q41.6 54.5 39.6 54.5 H24.4 Q22.4 54.5 22 52.5 Z" fill="#ffffff"/>
+</svg>
